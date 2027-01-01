@@ -14,17 +14,31 @@ final miCajaProvider = FutureProvider.autoDispose<MiCaja>(
   (ref) => ref.watch(miCajaApiProvider).mia(),
 );
 
-/// Las fechas que se miran. Null es "hoy", como en la web: lo que se revisa
-/// en Mi Caja es el día, y el historial se pide eligiendo un rango.
+DateTimeRange _hoy() {
+  final hoy = DateUtils.dateOnly(DateTime.now());
+  return DateTimeRange(start: hoy, end: hoy);
+}
+
+/// Las fechas que se miran. Se entra con el día de hoy ya puesto, como un filtro más que se puede quitar: null es
+/// "todas las fechas".
 final rangoMiCajaProvider = StateProvider.autoDispose<DateTimeRange?>(
-  (ref) => null,
+  (ref) => _hoy(),
 );
 
-/// El rango que de verdad se pide: sin elegir, el día de hoy.
+/// Si el rango es solo el día de hoy, lo que se ve al entrar.
+bool esSoloHoy(DateTimeRange? r) =>
+    r != null &&
+    DateUtils.isSameDay(r.start, r.end) &&
+    DateUtils.isSameDay(r.start, DateTime.now());
+
+/// El rango que de verdad se pide. Sin fechas, lo más que da el servidor: el último año.
 DateTimeRange rangoEfectivo(DateTimeRange? rango) {
   if (rango != null) return rango;
   final hoy = DateUtils.dateOnly(DateTime.now());
-  return DateTimeRange(start: hoy, end: hoy);
+  return DateTimeRange(
+    start: hoy.subtract(const Duration(days: 366)),
+    end: hoy,
+  );
 }
 
 String _dia(DateTime d) =>
@@ -60,7 +74,7 @@ final medioMiCajaFiltroProvider = StateProvider.autoDispose<String?>(
 final filtrosMiCajaActivosProvider = Provider.autoDispose((ref) {
   var n = 0;
   // Las fechas cuentan solo si no son las de hoy, que es lo que se ve al entrar.
-  if (ref.watch(rangoMiCajaProvider) != null) n++;
+  if (!esSoloHoy(ref.watch(rangoMiCajaProvider))) n++;
   if (ref.watch(tipoMiCajaFiltroProvider) != null) n++;
   if (ref.watch(conceptoMiCajaFiltroProvider) != null) n++;
   if (ref.watch(medioMiCajaFiltroProvider) != null) n++;

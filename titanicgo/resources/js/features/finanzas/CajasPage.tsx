@@ -325,7 +325,7 @@ function MovimientosModal({ cuenta, onClose }: { cuenta: CuentaFinancieraRespons
         rows={movimientos}
         onConsulta={(q) => {
           const fecha = q.filtros.find((f) => f.columna === 'fecha')
-          setDesde(fecha?.valor || desplazarDias(-30))
+          setDesde(fecha?.valor || desplazarDias(-366))
           setHasta(fecha?.valorHasta || fecha?.valor || hoyLocal())
         }}
         empty={cargando ? 'Cargando movimientos...' : 'No hay movimientos en esta caja en estas fechas.'}

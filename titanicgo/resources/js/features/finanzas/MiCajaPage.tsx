@@ -16,7 +16,7 @@ import {
 } from '../../components/ui'
 import type { BadgeTone, DataTableColumn } from '../../components/ui'
 import { ApiError } from '../../lib/apiClient'
-import { fechaHora, hoyLocal } from '../../lib/fechas'
+import { desplazarDias, fechaHora, hoyLocal } from '../../lib/fechas'
 import { usePermisos } from '../../lib/permisos'
 import { useRealtime } from '../../lib/realtime'
 import { miCajaApi } from './miCajaApi'
@@ -339,8 +339,10 @@ export function MiCajaPage() {
         rows={filas}
         rowKey="clave"
         onConsulta={(q) => {
+          // Se entra con hoy puesto, pero el filtro se puede quitar: sin fecha se pide lo más que da el servidor, el
+          // último año, y no otra vez hoy.
           const fecha = q.filtros.find((f) => f.columna === 'fecha')
-          setDesde(fecha?.valor || hoyLocal())
+          setDesde(fecha?.valor || desplazarDias(-366))
           setHasta(fecha?.valorHasta || fecha?.valor || hoyLocal())
         }}
         filtrosIniciales={[{ column: 'fecha', operator: 'between', value: hoyLocal(), valueTo: hoyLocal() }]}

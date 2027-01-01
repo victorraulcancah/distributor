@@ -55,9 +55,7 @@ class AppSelectorRango extends StatelessWidget {
             const SizedBox(width: Dimen.espacio2),
             Expanded(
               child: Text(
-                elegido == null
-                    ? textoVacio
-                    : '${_fecha(elegido.start)} — ${_fecha(elegido.end)}',
+                elegido == null ? textoVacio : textoRango(elegido),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -99,6 +97,14 @@ class AppSelectorRango extends StatelessWidget {
     );
     if (elegido != null) onCambio(elegido);
   }
+}
+
+/// "Hoy", "05/10/2026" o "05/10/2026 — 13/10/2026".
+String textoRango(DateTimeRange r) {
+  if (!DateUtils.isSameDay(r.start, r.end)) {
+    return '${_fecha(r.start)} — ${_fecha(r.end)}';
+  }
+  return DateUtils.isSameDay(r.start, DateTime.now()) ? 'Hoy' : _fecha(r.start);
 }
 
 String _fecha(DateTime f) =>

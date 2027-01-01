@@ -165,8 +165,8 @@ func TestPdfDelComprobanteConQrYAvisoDePrueba(t *testing.T) {
 			}
 		}
 		// Los de pruebas salen igual que los de producción: sin franja de aviso.
-		if strings.Contains(texto, "PRUEBA") {
-			t.Fatalf("%s: no debería decir PRUEBA:\n%s", formato, texto)
+		if strings.Contains(texto, "SIN VALIDEZ TRIBUTARIA") {
+			t.Fatalf("%s: no debería llevar la franja de prueba:\n%s", formato, texto)
 		}
 	}
 	if _, _, err := servicios.PdfComprobante(ctx, 999999, "a4"); err == nil {

@@ -74,8 +74,8 @@ class AppListaPagina<T> extends StatelessWidget {
   /// de filtros.
   final Widget? filtro;
 
-  /// Tarjetas de indicadores sobre el buscador. Van en una fila que se
-  /// desliza: apiladas empujaban la lista fuera de la pantalla.
+  /// Tarjetas de indicadores sobre el buscador, de dos en dos. Suben con la
+  /// lista al deslizar.
   final List<Widget>? indicadores;
 
   /// Contenido entre los indicadores y el buscador — por ejemplo un selector
@@ -117,80 +117,112 @@ class AppListaPagina<T> extends StatelessWidget {
       accionFlotante: todas.isEmpty
           ? null
           : AppAccionesFlotantes(acciones: todas, colorUnica: color),
+      // Las pestañas quedan fijas arriba; lo demás (indicadores, encabezado como el filtro de fecha, buscador y lista)
+      // sube junto al deslizar, para que la lista tenga toda la pantalla y no quede un bloque quieto encima.
       child: Column(
         children: [
           ?pestanas,
-          if (indicadores != null && indicadores!.isNotEmpty) ...[
-            const SizedBox(height: Dimen.espacio3),
-            AppFilaDatos(tarjetas: indicadores!),
-          ],
-          if (encabezado != null) ...[
-            const SizedBox(height: Dimen.espacio3),
-            encabezado!,
-          ],
-          Padding(
-            padding: const EdgeInsets.all(Dimen.espacio4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: AppBuscador(
-                    valor: busqueda,
-                    onCambio: onBuscar,
-                    pista: pistaBusqueda ?? 'Buscar',
-                  ),
-                ),
-                ?filtro,
-              ],
-            ),
-          ),
           Expanded(
-            child: estado.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, pila) => AppVacio(
-                icono: Icons.wifi_off_outlined,
-                titulo: 'No se pudo cargar',
-                detalle: e is ApiExcepcion
-                    ? e.texto
-                    : 'No pudimos cargar ${plural.toLowerCase()}.',
-                accion: FilledButton.icon(
-                  onPressed: () => onRecargar(),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text('Reintentar'),
-                ),
-              ),
-              data: (_) => visibles.isEmpty
-                  ? AppVacio(
-                      icono: iconoVacio,
-                      titulo: tituloVacio ?? 'Sin $plural',
-                      detalle:
-                          detalleVacio ??
-                          (busqueda.isEmpty
-                              ? 'Registra el primero con el botón de abajo.'
-                              : 'Ninguno coincide con lo que buscaste.'),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: onRecargar,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(
-                          Dimen.espacio4,
-                          0,
-                          Dimen.espacio4,
-                          // Hueco al final para que el boton flotante no tape
-                          // la ultima fila.
-                          Dimen.espacio6 * 2,
-                        ),
-                        itemCount: visibles.length,
-                        separatorBuilder: (context, i) =>
-                            const SizedBox(height: Dimen.espacio2),
-                        // El número de la esquina de la tarjeta: el Id del registro,
-                        // el mismo de la base de datos (CP-0001 es el 1). Lo pone la
-                        // lista para que ninguna pantalla tenga que pasarlo.
-                        itemBuilder: (context, i) => NumeroFila(
-                          numero: _idDe(visibles[i]) ?? i + 1,
-                          child: fila(context, visibles[i]),
-                        ),
+            child: RefreshIndicator(
+              onRefresh: onRecargar,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  if (indicadores != null && indicadores!.isNotEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.only(top: Dimen.espacio3),
+                      sliver: SliverToBoxAdapter(
+                        child: AppFilaDatos(tarjetas: indicadores!),
                       ),
                     ),
+                  if (encabezado != null)
+                    SliverPadding(
+                      padding: const EdgeInsets.only(top: Dimen.espacio3),
+                      sliver: SliverToBoxAdapter(child: encabezado!),
+                    ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Dimen.espacio4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: AppBuscador(
+                              valor: busqueda,
+                              onCambio: onBuscar,
+                              pista: pistaBusqueda ?? 'Buscar',
+                            ),
+                          ),
+                          ?filtro,
+                        ],
+                      ),
+                    ),
+                  ),
+                  ...estado.when(
+                    loading: () => const [
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    ],
+                    error: (e, pila) => [
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: AppVacio(
+                          icono: Icons.wifi_off_outlined,
+                          titulo: 'No se pudo cargar',
+                          detalle: e is ApiExcepcion
+                              ? e.texto
+                              : 'No pudimos cargar ${plural.toLowerCase()}.',
+                          accion: FilledButton.icon(
+                            onPressed: () => onRecargar(),
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: const Text('Reintentar'),
+                          ),
+                        ),
+                      ),
+                    ],
+                    data: (_) => visibles.isEmpty
+                        ? [
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: AppVacio(
+                                icono: iconoVacio,
+                                titulo: tituloVacio ?? 'Sin $plural',
+                                detalle:
+                                    detalleVacio ??
+                                    (busqueda.isEmpty
+                                        ? 'Registra el primero con el botón de abajo.'
+                                        : 'Ninguno coincide con lo que buscaste.'),
+                              ),
+                            ),
+                          ]
+                        : [
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(
+                                Dimen.espacio4,
+                                0,
+                                Dimen.espacio4,
+                                // Hueco al final para que el boton flotante no tape
+                                // la ultima fila.
+                                Dimen.espacio6 * 2,
+                              ),
+                              sliver: SliverList.separated(
+                                itemCount: visibles.length,
+                                separatorBuilder: (context, i) =>
+                                    const SizedBox(height: Dimen.espacio2),
+                                // El número de la esquina de la tarjeta: el Id del registro,
+                                // el mismo de la base de datos (CP-0001 es el 1). Lo pone la
+                                // lista para que ninguna pantalla tenga que pasarlo.
+                                itemBuilder: (context, i) => NumeroFila(
+                                  numero: _idDe(visibles[i]) ?? i + 1,
+                                  child: fila(context, visibles[i]),
+                                ),
+                              ),
+                            ),
+                          ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],

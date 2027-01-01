@@ -182,7 +182,8 @@ class MiCajaPagina extends ConsumerWidget {
       context,
       activos: ref.read(filtrosMiCajaActivosProvider),
       onLimpiar: () {
-        ref.read(rangoMiCajaProvider.notifier).state = null;
+        // Limpiar vuelve a como se entra: el día de hoy.
+        ref.invalidate(rangoMiCajaProvider);
         ref.read(tipoMiCajaFiltroProvider.notifier).state = null;
         ref.read(conceptoMiCajaFiltroProvider.notifier).state = null;
         ref.read(medioMiCajaFiltroProvider.notifier).state = null;
@@ -192,7 +193,6 @@ class MiCajaPagina extends ConsumerWidget {
         Consumer(
           builder: (context, ref, _) => GrupoFiltroFechas(
             rango: ref.watch(rangoMiCajaProvider),
-            textoVacio: 'Hoy',
             onCambio: (r) => ref.read(rangoMiCajaProvider.notifier).state = r,
           ),
         ),
@@ -745,10 +745,7 @@ class _Desglose extends StatelessWidget {
                     flex: _flexNumero,
                     child: Text(
                       '${i + 1}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colores.tintaSuave,
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colores.tintaSuave),
                     ),
                   ),
                   Expanded(
@@ -849,9 +846,10 @@ class _Subtotal extends StatelessWidget {
   }
 }
 
-/// "Hoy", "05/10" o "05/10 al 13/10": de qué días son las cifras.
+/// "Hoy", "05/10", "05/10 al 13/10" o "Todas las fechas": de qué días son las cifras.
 String _textoFechas(DateTimeRange? rango) {
-  if (rango == null) return 'Hoy';
+  if (rango == null) return 'Todas las fechas';
+  if (esSoloHoy(rango)) return 'Hoy';
   String dm(DateTime f) =>
       '${f.day.toString().padLeft(2, '0')}/${f.month.toString().padLeft(2, '0')}';
   return DateUtils.isSameDay(rango.start, rango.end)

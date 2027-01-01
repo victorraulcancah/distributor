@@ -220,7 +220,7 @@ export function DevolucionesPage() {
       rows={devoluciones}
       onConsulta={(q) => {
         const fecha = q.filtros.find((f) => f.columna === 'fecha')
-        setDesde(fecha?.valor || desplazarDias(-30))
+        setDesde(fecha?.valor || desplazarDias(-366))
         setHasta(fecha?.valorHasta || fecha?.valor || hoyLocal())
       }}
       cardIcon={Undo2}
