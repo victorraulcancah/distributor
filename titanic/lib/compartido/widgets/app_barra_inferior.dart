@@ -120,14 +120,18 @@ class _AppBarraInferiorState extends ConsumerState<AppBarraInferior> {
     final activo = enInicio ? null : resolverRuta(rutaActual).grupo?.id;
     _mostrarActiva(activo ?? '__inicio');
 
-    // Blanca con las esquinas de arriba redondeadas, a juego con la barra azul de arriba.
+    // Azul, con el mismo degradado que la barra de arriba y las esquinas de arriba redondeadas.
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colores.superficie,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        boxShadow: const [
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colores.cabeceraInicio, Colores.cabeceraFin],
+        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1A0E3A6E),
+            color: Color(0x330E3A6E),
             blurRadius: 18,
             offset: Offset(0, -4),
           ),
@@ -240,21 +244,21 @@ class _Boton extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // El abierto en una píldora de su color; los demás, en gris, para que se note cuál es.
+                // Sobre el azul: el abierto en una píldora blanca con el ícono de su color; los demás, en blanco tenue.
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   width: 56,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: activo
-                        ? color.withValues(alpha: 0.14)
-                        : Colors.transparent,
+                    color: activo ? Colors.white : Colors.transparent,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
                     icono,
                     size: 22,
-                    color: activo ? color : Colores.tintaSuave,
+                    color: activo
+                        ? color
+                        : Colors.white.withValues(alpha: 0.75),
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -263,7 +267,9 @@ class _Boton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: activo ? FontWeight.w700 : FontWeight.w500,
-                    color: activo ? color : Colores.tintaSuave,
+                    color: activo
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.75),
                   ),
                 ),
               ],
