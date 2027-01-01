@@ -167,7 +167,9 @@ export function DashboardLayout({
                 <CampanaAlertas onNavigate={onSelect} />
               </div>
             </div>
-            {!columna && <div className="bg-slate-200/80 pt-1 pr-3 pl-1 backdrop-blur sm:pr-5">{pestanas}</div>}
+            {!columna && !celular && (
+              <div className="bg-slate-200/80 pt-1 pr-3 pl-1 backdrop-blur sm:pr-5">{pestanas}</div>
+            )}
           </header>
         ) : cuentaEnCabecera ? null : (
           /* La franja de arriba: las pestañas abiertas a la izquierda; la cuenta y la campana a la derecha. */
@@ -203,7 +205,8 @@ export function DashboardLayout({
                 </div>
               )}
 
-              <div className="min-w-0 flex-1">{columna ? null : pestanas}</div>
+              {/* En el celular no hay pestañas: no caben, y se navega con la barra o el menú, como en la app. */}
+              <div className="min-w-0 flex-1">{columna || celular ? null : pestanas}</div>
 
               <div className="mb-0.5 flex shrink-0 items-center gap-2">
                 {lateral && oculto && derecha && (
