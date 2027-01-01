@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../compartido/estado/filtro_documento.dart';
@@ -86,8 +87,8 @@ final lugarUbicacionFiltroProvider = StateProvider.autoDispose<String?>(
 final busquedaUbicacionProvider = StateProvider.autoDispose((ref) => '');
 
 /// Los productos del almacen elegido con el lugar donde esta cada uno.
-final productosUbicadosProvider =
-    FutureProvider.autoDispose.family<ProductosUbicados, int>(
+final productosUbicadosProvider = FutureProvider.autoDispose
+    .family<ProductosUbicados, int>(
       (ref, almacenId) =>
           ref.watch(inventarioApiProvider).productosUbicados(almacenId),
     );
@@ -279,11 +280,30 @@ final stockFiltradoProvider = Provider.autoDispose<List<Stock>>((ref) {
 final almacenKardexProvider = StateProvider.autoDispose<int?>((ref) => null);
 final busquedaKardexProvider = StateProvider.autoDispose((ref) => '');
 
-final kardexProvider = FutureProvider.autoDispose<List<MovimientoKardex>>(
-  (ref) => ref
-      .watch(inventarioApiProvider)
-      .kardex(almacenId: ref.watch(almacenKardexProvider)),
+/// Las fechas del kardex. Null es "todas las fechas": lo más que da el servidor, el último año (sin pedirlas, el
+/// servidor daba solo 30 días y el kardex salía vacío aunque hubiera movimientos).
+final rangoKardexProvider = StateProvider.autoDispose<DateTimeRange?>(
+  (ref) => null,
 );
+
+String _diaKardex(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+final kardexProvider = FutureProvider.autoDispose<List<MovimientoKardex>>((
+  ref,
+) {
+  final hoy = DateUtils.dateOnly(DateTime.now());
+  final rango =
+      ref.watch(rangoKardexProvider) ??
+      DateTimeRange(start: hoy.subtract(const Duration(days: 366)), end: hoy);
+  return ref
+      .watch(inventarioApiProvider)
+      .kardex(
+        almacenId: ref.watch(almacenKardexProvider),
+        desde: _diaKardex(rango.start),
+        hasta: _diaKardex(rango.end),
+      );
+});
 
 /// Que movimientos se miran. La reserva es su propio caso: no es entrada ni
 /// salida, es mercaderia apartada que todavia no se movio.
@@ -299,6 +319,7 @@ final motivoKardexFiltroProvider = StateProvider.autoDispose<String?>(
 final filtrosKardexActivosProvider = Provider.autoDispose((ref) {
   var n = ref.watch(filtroKardexProvider) == FiltroKardex.todos ? 0 : 1;
   if (ref.watch(motivoKardexFiltroProvider) != null) n++;
+  if (ref.watch(rangoKardexProvider) != null) n++;
   return n;
 });
 
@@ -745,7 +766,9 @@ class PrestamosControlador extends AsyncNotifier<List<Prestamo>> {
   /// Anula una devolución registrada por error. El id es el del documento de
   /// la devolución, no el del préstamo.
   Future<void> anularDevolucion(int devolucionId) async {
-    await ref.read(inventarioApiProvider).anularDevolucionPrestamo(devolucionId);
+    await ref
+        .read(inventarioApiProvider)
+        .anularDevolucionPrestamo(devolucionId);
     await recargar();
   }
 
@@ -754,7 +777,10 @@ class PrestamosControlador extends AsyncNotifier<List<Prestamo>> {
   Future<Prestamo> refrescarUno(int id) async {
     final fresco = await ref.read(inventarioApiProvider).prestamo(id);
     state = state.whenData(
-      (lista) => [for (final p in lista) if (p.id == id) fresco else p],
+      (lista) => [
+        for (final p in lista)
+          if (p.id == id) fresco else p,
+      ],
     );
     return fresco;
   }

@@ -146,10 +146,19 @@ class InventarioApi {
 
   // --- Kardex ---
 
-  /// GET /api/inventario/kardex. Sin almacenId, trae todos los movimientos.
-  Future<List<MovimientoKardex>> kardex({int? almacenId}) async {
-    final query = almacenId == null ? '' : '?almacenId=$almacenId';
-    final datos = await _api.get('/inventario/kardex$query') as List;
+  /// GET /api/inventario/kardex?almacenId&desde&hasta (días yyyy-MM-dd). Sin almacenId, todos los almacenes.
+  /// Ojo: sin desde el servidor da solo los últimos 30 días; quien llama decide el rango.
+  Future<List<MovimientoKardex>> kardex({
+    int? almacenId,
+    required String desde,
+    required String hasta,
+  }) async {
+    final query = [
+      if (almacenId != null) 'almacenId=$almacenId',
+      'desde=$desde',
+      'hasta=$hasta',
+    ].join('&');
+    final datos = await _api.get('/inventario/kardex?$query') as List;
     return datos
         .map((e) => MovimientoKardex.desdeJson(e as Map<String, dynamic>))
         .toList();

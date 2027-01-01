@@ -42,7 +42,7 @@ class KardexPagina extends ConsumerWidget {
       iconoVacio: Icons.menu_book_outlined,
       singular: 'movimiento',
       plural: 'movimientos',
-      detalleVacio: 'Se generan al registrar un ajuste.',
+      detalleVacio: 'No hay movimientos con estos filtros.',
       // Una pestaña por almacén, arriba de todo, como en el panel web.
       pestanas: AlmacenTabs(
         almacenes: almacenes,
@@ -66,8 +66,16 @@ class KardexPagina extends ConsumerWidget {
       onLimpiar: () {
         ref.read(filtroKardexProvider.notifier).state = FiltroKardex.todos;
         ref.read(motivoKardexFiltroProvider.notifier).state = null;
+        ref.read(rangoKardexProvider.notifier).state = null;
       },
       grupos: [
+        // Las fechas van aquí, como en el panel web. Sin fechas, todo el último año.
+        Consumer(
+          builder: (context, ref, _) => GrupoFiltroFechas(
+            rango: ref.watch(rangoKardexProvider),
+            onCambio: (r) => ref.read(rangoKardexProvider.notifier).state = r,
+          ),
+        ),
         Consumer(
           builder: (context, ref, _) => GrupoFiltro<FiltroKardex>(
             titulo: 'Movimiento',
