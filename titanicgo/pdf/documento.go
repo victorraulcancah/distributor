@@ -93,7 +93,7 @@ type Documento struct {
 
 	// SinHora: la fecha no trae hora real (un comprobante se emite en un día), así que se imprime solo el día.
 	SinHora bool
-	// Avisos son las franjas que le quitan validez al papel (de prueba, rechazado, sin respuesta de SUNAT).
+	// Avisos son las franjas que le quitan validez al papel (rechazado, sin respuesta de SUNAT).
 	Avisos []string
 
 	// Solo en un comprobante electrónico: lo que lleva el QR, el hash de la firma y la leyenda legal.

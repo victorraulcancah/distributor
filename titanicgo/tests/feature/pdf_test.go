@@ -158,11 +158,15 @@ func TestPdfDelComprobanteConQrYAvisoDePrueba(t *testing.T) {
 			t.Fatalf("nombre = %q, quiere %q", archivo, nombre)
 		}
 		texto := textoPdf(t, string(contenido))
-		for _, f := range []string{"BOLETA DE VENTA ELECTRÓNICA", "B001-00000007", "COMPROBANTE DE PRUEBA — SIN VALIDEZ TRIBUTARIA",
+		for _, f := range []string{"BOLETA DE VENTA ELECTRÓNICA", "B001-00000007",
 			"Hash: HASHPDF=", "TREINTA Y CINCO CON 50/100 SOLES", "Consulte su validez en sunat.gob.pe"} {
 			if !strings.Contains(texto, f) {
 				t.Fatalf("%s: falta %q en:\n%s", formato, f, texto)
 			}
+		}
+		// Los de pruebas salen igual que los de producción: sin franja de aviso.
+		if strings.Contains(texto, "PRUEBA") {
+			t.Fatalf("%s: no debería decir PRUEBA:\n%s", formato, texto)
 		}
 	}
 	if _, _, err := servicios.PdfComprobante(ctx, 999999, "a4"); err == nil {

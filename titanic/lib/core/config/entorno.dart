@@ -1,7 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
-
 /// Configuracion por entorno.
 ///
 /// La URL se puede fijar al compilar sin tocar codigo:
@@ -11,15 +7,10 @@ class Entorno {
 
   static const _definida = String.fromEnvironment('API_URL');
 
-  /// Base del API.
-  ///
-  /// El emulador de Android no ve "localhost" del PC: para el, la maquina
-  /// anfitriona es 10.0.2.2. En iOS y escritorio si es localhost.
+  /// Base del API: producción, con dominio y HTTPS. Para probar contra otro servidor se pasa `API_URL` al compilar.
   static String get apiUrl {
     if (_definida.isNotEmpty) return _definida;
-
-    if (!kIsWeb && Platform.isAndroid) return 'http://80.65.211.175/api';
-    return 'http://80.65.211.175/api';
+    return 'https://distributor.brintech.tech/api';
   }
 
   static const nombreApp = 'Titanic D';

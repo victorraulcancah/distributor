@@ -33,13 +33,15 @@ const VISTAS: Record<TipoCpe, { titulo: string; descripcion: string; icono: Luci
     titulo: 'Notas de crédito',
     descripcion: 'Notas de crédito electrónicas: devuelven o descuentan lo facturado.',
     icono: FileMinus,
-    vacio: 'Todavía no se emitió ninguna nota de crédito. Se emiten desde Facturas o Boletas, sobre un comprobante aceptado.',
+    vacio:
+      'Todavía no se emitió ninguna nota de crédito. Se emiten desde Facturas o Boletas, sobre un comprobante aceptado.',
   },
   '08': {
     titulo: 'Notas de débito',
     descripcion: 'Notas de débito electrónicas: cobran de más sobre lo facturado.',
     icono: FilePlus,
-    vacio: 'Todavía no se emitió ninguna nota de débito. Se emiten desde Facturas o Boletas, sobre un comprobante aceptado.',
+    vacio:
+      'Todavía no se emitió ninguna nota de débito. Se emiten desde Facturas o Boletas, sobre un comprobante aceptado.',
   },
 }
 
@@ -168,7 +170,8 @@ function ComprobantesPage({ tipo }: { tipo: TipoCpe }) {
         label: 'Documento',
         filterable: false,
         value: (c) => c.clienteDocumento,
-        render: (c) => (c.clienteDocumento === '-' ? <span className="text-ink-soft">Sin documento</span> : c.clienteDocumento),
+        render: (c) =>
+          c.clienteDocumento === '-' ? <span className="text-ink-soft">Sin documento</span> : c.clienteDocumento,
       },
       // Solo facturas y boletas: qué notas de crédito o débito las corrigen.
       ...(esNota
@@ -178,7 +181,10 @@ function ComprobantesPage({ tipo }: { tipo: TipoCpe }) {
               key: 'notas',
               label: 'Notas',
               filterType: 'select' as const,
-              filterOptions: ['Sin notas', 'Solo crédito', 'Solo débito', 'Crédito y débito'].map((v) => ({ value: v, label: v })),
+              filterOptions: ['Sin notas', 'Solo crédito', 'Solo débito', 'Crédito y débito'].map((v) => ({
+                value: v,
+                label: v,
+              })),
               value: (c: ComprobanteResponse) => {
                 const vivas = c.notas.filter((n) => n.estado !== 'RECHAZADO')
                 const cre = vivas.some((n) => n.tipo === '07')
@@ -215,17 +221,27 @@ function ComprobantesPage({ tipo }: { tipo: TipoCpe }) {
         filterType: 'select',
         filterOptions: [
           { value: 'Sin enviar', label: 'Sin enviar' },
-          ...(Object.keys(ESTADOS_WHATSAPP) as (keyof typeof ESTADOS_WHATSAPP)[]).map((k) => ({ value: ESTADOS_WHATSAPP[k].label, label: ESTADOS_WHATSAPP[k].label })),
+          ...(Object.keys(ESTADOS_WHATSAPP) as (keyof typeof ESTADOS_WHATSAPP)[]).map((k) => ({
+            value: ESTADOS_WHATSAPP[k].label,
+            label: ESTADOS_WHATSAPP[k].label,
+          })),
         ],
         value: (c) => (c.whatsAppEstado ? ESTADOS_WHATSAPP[c.whatsAppEstado].label : 'Sin enviar'),
         render: (c) =>
-          c.whatsAppEstado ? <Badge tone={ESTADOS_WHATSAPP[c.whatsAppEstado].tone}>{ESTADOS_WHATSAPP[c.whatsAppEstado].label}</Badge> : <span className="text-ink-soft">—</span>,
+          c.whatsAppEstado ? (
+            <Badge tone={ESTADOS_WHATSAPP[c.whatsAppEstado].tone}>{ESTADOS_WHATSAPP[c.whatsAppEstado].label}</Badge>
+          ) : (
+            <span className="text-ink-soft">—</span>
+          ),
       },
       {
         key: 'estado',
         label: 'SUNAT',
         filterType: 'select',
-        filterOptions: (Object.keys(ESTADOS_CPE) as EstadoCpe[]).map((e) => ({ value: e, label: ESTADOS_CPE[e].label })),
+        filterOptions: (Object.keys(ESTADOS_CPE) as EstadoCpe[]).map((e) => ({
+          value: e,
+          label: ESTADOS_CPE[e].label,
+        })),
         value: (c) => c.estado,
         render: (c) => <EstadoCpeBadge estado={c.estado} />,
       },
@@ -236,7 +252,6 @@ function ComprobantesPage({ tipo }: { tipo: TipoCpe }) {
   const aceptados = filas.filter((f) => f.estado === 'ACEPTADO').length
   const rechazados = filas.filter((f) => f.estado === 'RECHAZADO').length
   const pendientes = filas.filter((f) => f.estado === 'GENERADO' || f.estado === 'ERROR').length
-  const enPruebas = filas.some((f) => f.entorno !== 'produccion')
 
   if (creando && !esNota) {
     return (
@@ -258,18 +273,17 @@ function ComprobantesPage({ tipo }: { tipo: TipoCpe }) {
       // Crear directo: abre el formulario de venta con este comprobante ya elegido (registra la venta y lo emite a SUNAT).
       actions={
         !esNota ? (
-          <Button size="sm" onClick={() => setCreando(true)} iconRight={<Plus size={15} />} sinPermiso={!puede(submodulo, 'crear')}>
+          <Button
+            size="sm"
+            onClick={() => setCreando(true)}
+            iconRight={<Plus size={15} />}
+            sinPermiso={!puede(submodulo, 'crear')}
+          >
             {tipo === '01' ? 'Nueva factura' : 'Nueva boleta'}
           </Button>
         ) : undefined
       }
-      alert={
-        error ? (
-          <Alert>{error}</Alert>
-        ) : enPruebas ? (
-          <Alert tone="info">Hay comprobantes emitidos en el entorno de pruebas de SUNAT: no tienen validez tributaria.</Alert>
-        ) : undefined
-      }
+      alert={error ? <Alert>{error}</Alert> : undefined}
       filtroPedido={filtroPedido}
       stats={
         <>
@@ -319,31 +333,59 @@ function ComprobantesPage({ tipo }: { tipo: TipoCpe }) {
             <FaEye size={15} />
           </RowAction>
           {puede(submodulo, 'exportar') && <AccionPdf documento="comprobante" id={c.id} numero={c.numeroCompleto} />}
-          <RowAction label="Descargar XML" onClick={() => void descargar('xml', c)} sinPermiso={!puede(submodulo, 'exportar')}>
+          <RowAction
+            label="Descargar XML"
+            onClick={() => void descargar('xml', c)}
+            sinPermiso={!puede(submodulo, 'exportar')}
+          >
             <FaFileCode size={15} />
           </RowAction>
           {c.tieneCdr && (
-            <RowAction label="Descargar CDR" onClick={() => void descargar('cdr', c)} sinPermiso={!puede(submodulo, 'exportar')}>
+            <RowAction
+              label="Descargar CDR"
+              onClick={() => void descargar('cdr', c)}
+              sinPermiso={!puede(submodulo, 'exportar')}
+            >
               <FaFileZipper size={15} />
             </RowAction>
           )}
           {c.estado === 'ACEPTADO' && (
-            <RowAction label="Enviar documento por WhatsApp" tone="success" onClick={() => setEnviando(c)} sinPermiso={!puede(submodulo, 'exportar')}>
+            <RowAction
+              label="Enviar documento por WhatsApp"
+              tone="success"
+              onClick={() => setEnviando(c)}
+              sinPermiso={!puede(submodulo, 'exportar')}
+            >
               <FaWhatsapp size={15} />
             </RowAction>
           )}
           {(c.estado === 'GENERADO' || c.estado === 'ERROR') && (
-            <RowAction label="Reenviar a SUNAT" tone="warning" onClick={() => void reenviar(c)} sinPermiso={!puede(submodulo, 'crear')}>
+            <RowAction
+              label="Reenviar a SUNAT"
+              tone="warning"
+              onClick={() => void reenviar(c)}
+              sinPermiso={!puede(submodulo, 'crear')}
+            >
               <FaRotate size={15} />
             </RowAction>
           )}
           {puedeDarDeBaja(c) && (
-            <RowAction label="Dar de baja" tone="danger" onClick={() => setDandoDeBaja(c)} sinPermiso={!puede(submodulo, 'anular')}>
+            <RowAction
+              label="Dar de baja"
+              tone="danger"
+              onClick={() => setDandoDeBaja(c)}
+              sinPermiso={!puede(submodulo, 'anular')}
+            >
               <FaFileCircleXmark size={15} />
             </RowAction>
           )}
           {c.bajaEstado === 'PENDIENTE' && (
-            <RowAction label="Consultar la baja en SUNAT" tone="warning" onClick={() => void consultarBaja(c)} sinPermiso={!puede(submodulo, 'anular')}>
+            <RowAction
+              label="Consultar la baja en SUNAT"
+              tone="warning"
+              onClick={() => void consultarBaja(c)}
+              sinPermiso={!puede(submodulo, 'anular')}
+            >
               <FaRotate size={15} />
             </RowAction>
           )}

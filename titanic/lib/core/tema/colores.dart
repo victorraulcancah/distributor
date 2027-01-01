@@ -20,6 +20,10 @@ class Colores {
   static const marcaSuave = Color(0x142563EB);
   static const sobreMarca = Colors.white;
 
+  // --- Barra de arriba: degradado del azul marino de la marca a un azul más vivo ---
+  static const cabeceraInicio = Color(0xFF0E3A6E);
+  static const cabeceraFin = Color(0xFF1F64C4);
+
   // --- Modo oscuro ---
   /// Lo pone el controlador del tema (core/tema/tema_controlador.dart) antes de pintar. Los colores de abajo que
   /// dependen de él son getters y no constantes: por eso no pueden ir dentro de un `const`.
@@ -61,7 +65,7 @@ class Colores {
     'compras': Color(0xFF7C3AED),
     'inv': Color(0xFF0E9F6E),
     'fact': marca,
-    'finanzas': Color(0xFF0D9488),
+    'finanzas': Color(0xFFC026D3),
     'tms': Color(0xFF0891B2),
     'dms': Color(0xFFDB2777),
     'crm': Color(0xFFEA580C),

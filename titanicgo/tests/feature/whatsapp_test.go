@@ -176,7 +176,7 @@ func TestWhatsAppComprobanteSeEncolaYQuedaAnotado(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	m := f.mensajes()
-	quiere := "51987654321@s.whatsapp.net|🧪 PRUEBA — sin validez tributaria\nHola Ana Pérez 👋\nTe enviamos tu boleta B001-00000042 por S/ 118.50.\n\n" +
+	quiere := "51987654321@s.whatsapp.net|Hola Ana Pérez 👋\nTe enviamos tu boleta B001-00000042 por S/ 118.50.\n\n" +
 		"Descárgala aquí:\nhttps://sistema.prueba.test/api/publico/comprobante/tok-beta\n\nGracias por tu compra. — Titanic"
 	if len(m) != 1 || m[0] != quiere {
 		t.Fatalf("mensajes %q", m)

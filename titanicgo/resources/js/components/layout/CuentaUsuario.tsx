@@ -19,8 +19,6 @@ import type { AlertaResponse } from '../../lib/alertasApi'
 import { alertasLeidas, marcarLeida, marcarTodasLeidas } from '../../lib/alertasLeidas'
 import { useRealtime } from '../../lib/realtime'
 import { resolveNav } from './navigation'
-import type { PreferenciasNavegacion } from './formatoNavegacion'
-import { Preferencias } from './Preferencias'
 import { urlImagen } from '../../features/tms/flotaApi'
 
 /** Como se lee la accion pedida, sin la pantalla al lado. */
@@ -268,8 +266,11 @@ export interface MenuCuentaProps {
   foto: string | null
   onPerfil: () => void
   onLogout: () => void
-  /** Tema, navegación y pestañas. Sin esto no se ofrece la ventana de Preferencias. */
-  preferencias?: PreferenciasNavegacion
+  /**
+   * Abre Preferencias (tema, navegación y pestañas). El panel vive en el layout y no aquí: al cambiar de barra este
+   * menú se vuelve a montar en otro sitio, y el panel se cerraba solo.
+   */
+  onPreferencias?: () => void
 }
 
 /**
@@ -277,9 +278,8 @@ export interface MenuCuentaProps {
  * correo. Al tocarla se abre Mi perfil, Preferencias y Cerrar sesión. En el celular solo va
  * la foto: el nombre no entra junto al título.
  */
-export function MenuCuenta({ nombre, email, foto, onPerfil, onLogout, preferencias }: MenuCuentaProps) {
+export function MenuCuenta({ nombre, email, foto, onPerfil, onLogout, onPreferencias }: MenuCuentaProps) {
   const [abierto, setAbierto] = useState(false)
-  const [verPreferencias, setVerPreferencias] = useState(false)
   const contenedorRef = useRef<HTMLDivElement>(null)
   const cerrar = useCallback(() => setAbierto(false), [])
   useCerrarAlTocarFuera(abierto, contenedorRef, cerrar)
@@ -327,10 +327,10 @@ export function MenuCuenta({ nombre, email, foto, onPerfil, onLogout, preferenci
             Mi perfil
           </button>
           {/* Tema, navegación y pestañas: en una ventana aparte, con todo a la vista. */}
-          {preferencias && (
+          {onPreferencias && (
             <button
               type="button"
-              onClick={() => elegir(() => setVerPreferencias(true))}
+              onClick={() => elegir(onPreferencias)}
               className="flex w-full cursor-pointer items-center gap-2 border-y border-line px-4 py-2.5 text-left text-sm text-ink hover:bg-surface-alt"
             >
               <SlidersHorizontal size={16} className="text-ink-soft" />
@@ -346,10 +346,6 @@ export function MenuCuenta({ nombre, email, foto, onPerfil, onLogout, preferenci
             Cerrar sesión
           </button>
         </div>
-      )}
-
-      {preferencias && (
-        <Preferencias open={verPreferencias} onClose={() => setVerPreferencias(false)} preferencias={preferencias} />
       )}
     </div>
   )

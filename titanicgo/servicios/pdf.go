@@ -512,9 +512,6 @@ func PdfDeComprobante(ctx context.Context, id int64, f pdf.Formato) (ArchivoPdf,
 	}
 
 	var avisos []string
-	if c.Entorno != "produccion" {
-		avisos = append(avisos, "COMPROBANTE DE PRUEBA — SIN VALIDEZ TRIBUTARIA")
-	}
 	switch c.Estado {
 	case "RECHAZADO":
 		avisos = append(avisos, "RECHAZADO POR SUNAT — SIN VALIDEZ")

@@ -246,9 +246,9 @@ function Panel({ usuario, onSalir }: { usuario: UsuarioResponse; onSalir: () => 
     ocultarPestanas,
     onOcultarPestanas: setOcultarPestanas,
   }
-  // Con la barra de abajo (fuera del celular) las pestañas pueden ir en una columna a un costado.
+  // Con la barra de abajo o la de arriba (fuera del celular) las pestañas pueden ir en una columna a un costado.
   const celular = useEsCelular()
-  const columna = formato === 'barra' && !celular && posPestanas !== 'arriba'
+  const columna = formato !== 'lateral' && !celular && posPestanas !== 'arriba'
 
   // Entrar a una vista desde el menú abre su pestaña (o enfoca la que ya la tiene). Con el máximo alcanzado no cabe
   // otra: la vista reemplaza a la de la pestaña activa.

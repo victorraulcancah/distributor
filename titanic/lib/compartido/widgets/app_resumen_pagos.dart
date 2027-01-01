@@ -64,19 +64,7 @@ class AppResumenPagos extends StatelessWidget {
           tono: falta > 0.001 ? DatoTono.aviso : DatoTono.exito,
         ),
     ];
-    final alto = tarjetas.fold<double>(88, (m, t) => t.alto > m ? t.alto : m);
-
-    // AppFilaDatos ya trae su margen lateral: se ensancha lo que mide el del
-    // contenedor para no sumar los dos.
-    return LayoutBuilder(
-      builder: (context, limites) => SizedBox(
-        height: alto,
-        child: OverflowBox(
-          minWidth: limites.maxWidth + sangria * 2,
-          maxWidth: limites.maxWidth + sangria * 2,
-          child: AppFilaDatos(tarjetas: tarjetas),
-        ),
-      ),
-    );
+    // El contenedor ya trae su margen: la grilla no suma otro.
+    return AppFilaDatos(tarjetas: tarjetas, margen: 0);
   }
 }

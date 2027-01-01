@@ -8,6 +8,7 @@ import { BuscadorVistas } from './BuscadorVistas'
 import { CampanaAlertas, MenuCuenta } from './CuentaUsuario'
 import { useEsCelular } from './formatoNavegacion'
 import type { FormatoNavegacion, PreferenciasNavegacion } from './formatoNavegacion'
+import { Preferencias } from './Preferencias'
 import { Sidebar } from './Sidebar'
 import { resolveNav } from './navigation'
 
@@ -22,7 +23,7 @@ export interface DashboardLayoutProps {
   /** La barra de pestañas de trabajo: va arriba, a la izquierda de la cuenta y la campana. */
   pestanas?: ReactNode
   /**
-   * Las pestañas en una columna flotante a un costado (solo con la barra de abajo, fuera del celular). Si viene, la
+   * Las pestañas en una columna flotante a un costado (con la barra de abajo o la de arriba, fuera del celular). Si viene, la
    * franja de arriba lleva solo la cuenta y la campana.
    */
   columnaPestanas?: ReactNode
@@ -55,6 +56,9 @@ export function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   const { formato, lado, onLado, ocultarBarra, posPestanas, ocultarPestanas } = preferencias
+  const [verPreferencias, setVerPreferencias] = useState(false)
+  const abrirPreferencias = useCallback(() => setVerPreferencias(true), [])
+  const cerrarPreferencias = useCallback(() => setVerPreferencias(false), [])
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [oculto, setOculto] = useState(false)
@@ -67,7 +71,7 @@ export function DashboardLayout({
   const lateral = formatoVisible === 'lateral'
   const derecha = lado === 'derecha'
   // Con la columna al costado, la franja de arriba se queda solo con la cuenta y la campana.
-  const columna = barra && !celular && Boolean(columnaPestanas)
+  const columna = (barra || superior) && !celular && Boolean(columnaPestanas)
 
   const { sys } = resolveNav(active)
   // Qué pestañas tienen cabecera propia (PageHeader). Con la columna, la cuenta sube a esa cabecera, como en la fila del
@@ -85,7 +89,8 @@ export function DashboardLayout({
     sumar(1)
     return () => sumar(-1)
   }, [])
-  const cuentaEnCabecera = columna && conCabecera.has(active)
+  // Con la barra de arriba la cuenta ya tiene su sitio en ella: solo sube a la cabecera con la barra de abajo.
+  const cuentaEnCabecera = columna && barra && conCabecera.has(active)
 
   const cuenta = (
     <>
@@ -97,12 +102,12 @@ export function DashboardLayout({
         foto={userFoto}
         onPerfil={onPerfil}
         onLogout={onLogout}
-        preferencias={preferencias}
+        onPreferencias={abrirPreferencias}
       />
       <CampanaAlertas onNavigate={onSelect} />
     </>
   )
-  const cabecera: CabeceraGlobal = columna ? { derecha: cuenta, registrarEn } : SIN_CABECERA_GLOBAL
+  const cabecera: CabeceraGlobal = columna && barra ? { derecha: cuenta, registrarEn } : SIN_CABECERA_GLOBAL
 
   return (
     <div data-sys={sys} className="min-h-screen bg-surface-alt">
@@ -127,7 +132,7 @@ export function DashboardLayout({
       {barra && (
         <BarraNavegacion active={active} onSelect={onSelect} colocacion="inferior" autoOcultar={ocultarBarra} />
       )}
-      {barra && !celular && columnaPestanas}
+      {columna && columnaPestanas}
 
       <div
         className={cn(
@@ -157,12 +162,12 @@ export function DashboardLayout({
                   foto={userFoto}
                   onPerfil={onPerfil}
                   onLogout={onLogout}
-                  preferencias={preferencias}
+                  onPreferencias={abrirPreferencias}
                 />
                 <CampanaAlertas onNavigate={onSelect} />
               </div>
             </div>
-            <div className="bg-slate-200/80 pt-1 pr-3 pl-1 backdrop-blur sm:pr-5">{pestanas}</div>
+            {!columna && <div className="bg-slate-200/80 pt-1 pr-3 pl-1 backdrop-blur sm:pr-5">{pestanas}</div>}
           </header>
         ) : cuentaEnCabecera ? null : (
           /* La franja de arriba: las pestañas abiertas a la izquierda; la cuenta y la campana a la derecha. */
@@ -245,6 +250,7 @@ export function DashboardLayout({
         es.
       */}
       <div id="modal-root" />
+      <Preferencias open={verPreferencias} onClose={cerrarPreferencias} preferencias={preferencias} />
     </div>
   )
 }

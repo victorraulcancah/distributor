@@ -9,7 +9,8 @@ import type { ComprobanteResponse } from './comprobanteApi'
 import { WhatsAppComprobante } from './WhatsAppComprobante'
 
 /** Soles con dos decimales: un comprobante se lee al centavo. */
-export const monto = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+export const monto = (n: number) =>
+  `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export function EstadoCpeBadge({ estado }: { estado: ComprobanteResponse['estado'] }) {
   const e = ESTADOS_CPE[estado]
@@ -65,7 +66,6 @@ export function PanelComprobante({
             <p className="text-lg font-bold text-ink">{c.numeroCompleto}</p>
           </div>
           <div className="flex items-center gap-2">
-            {c.entorno !== 'produccion' && <Badge tone="neutral">Pruebas</Badge>}
             <EstadoCpeBadge estado={c.estado} />
           </div>
         </div>
@@ -74,7 +74,10 @@ export function PanelComprobante({
           <dt className="text-ink-soft">Cliente</dt>
           <dd>
             {c.clienteNombre}
-            <span className="text-ink-soft"> · {c.clienteDocumento === '-' ? 'sin documento' : c.clienteDocumento}</span>
+            <span className="text-ink-soft">
+              {' '}
+              · {c.clienteDocumento === '-' ? 'sin documento' : c.clienteDocumento}
+            </span>
           </dd>
           <dt className="text-ink-soft">Emisión</dt>
           <dd>{fechaCorta(c.fechaEmision)}</dd>
@@ -154,7 +157,9 @@ export function PanelComprobante({
 
       {puedeDescargar && c.estado === 'ACEPTADO' && <WhatsAppComprobante comprobante={c} onCambio={onCambio} />}
 
-      {verPdf && <VisorPdf documento="comprobante" id={c.id} numero={c.numeroCompleto} onCerrar={() => setVerPdf(false)} />}
+      {verPdf && (
+        <VisorPdf documento="comprobante" id={c.id} numero={c.numeroCompleto} onCerrar={() => setVerPdf(false)} />
+      )}
     </div>
   )
 }

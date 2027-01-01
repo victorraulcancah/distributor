@@ -193,10 +193,6 @@ func mensajeWhatsApp(c *models.ComprobanteElectronico, empresa *models.Empresa) 
 	if !strings.Contains(texto, url) {
 		texto += "\n\n" + url
 	}
-	// Un comprobante de pruebas no vale: que quien lo recibe no lo tome por real.
-	if c.Entorno != "produccion" {
-		texto = "🧪 PRUEBA — sin validez tributaria\n" + texto
-	}
 	return texto
 }
 

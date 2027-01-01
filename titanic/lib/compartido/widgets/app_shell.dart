@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/navegacion/formato_navegacion.dart';
 import '../../core/tema/acento.dart';
-import '../../core/tema/tema_controlador.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/dimensiones.dart';
 import '../../features/auth/estado/auth_controlador.dart';
@@ -13,6 +13,7 @@ import '../../features/tms/datos/flota_api.dart';
 import 'app_alertas_boton.dart';
 import 'app_barra_inferior.dart';
 import 'app_drawer.dart';
+import 'app_preferencias.dart';
 
 /// Armazon de las pantallas internas: barra superior, menu lateral y contenido.
 ///
@@ -60,6 +61,32 @@ class AppShell extends ConsumerWidget {
         // Con la barra de abajo no hay menú lateral: se navega solo desde ella.
         drawer: barra ? null : AppDrawer(rutaActual: rutaActual),
         appBar: AppBar(
+          // Azul con las esquinas de abajo redondeadas: el texto y los íconos van en blanco.
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          systemOverlayStyle: SystemUiOverlayStyle.light,
+          toolbarHeight: 60,
+          flexibleSpace: const SizedBox.expand(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Colores.cabeceraInicio, Colores.cabeceraFin],
+                ),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(22),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x330E3A6E),
+                    blurRadius: 14,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+            ),
+          ),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -71,14 +98,15 @@ class AppShell extends ConsumerWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.1,
-                    color: acentado ?? Colores.marca,
+                    color: Colors.white.withValues(alpha: 0.75),
                   ),
                 ),
               Text(
                 titulo,
                 style: const TextStyle(
-                  fontSize: 17,
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
               ),
             ],
@@ -92,99 +120,34 @@ class AppShell extends ConsumerWidget {
             if (usuario != null)
               Padding(
                 padding: const EdgeInsets.only(right: Dimen.espacio3),
-                child: PopupMenuButton<Object>(
+                child: PopupMenuButton<_AccionUsuario>(
                   tooltip: '${usuario.nombre}\n${usuario.rol}',
                   position: PopupMenuPosition.under,
-                  onSelected: (accion) {
-                    switch (accion) {
-                      case _AccionUsuario.perfil:
-                        context.go(PerfilPagina.ruta);
-                      case _AccionUsuario.salir:
-                        ref.read(authProvider.notifier).salir();
-                      // Claro, oscuro o lo del teléfono: se recuerda en este equipo.
-                      case final ModoTema modo:
-                        ref.read(modoTemaProvider.notifier).cambiar(modo);
-                      // Menú lateral o barra de abajo, como en el panel web.
-                      case final FormatoNavegacion formato:
-                        ref
-                            .read(formatoNavegacionProvider.notifier)
-                            .cambiar(formato);
-                    }
+                  onSelected: (accion) => switch (accion) {
+                    _AccionUsuario.perfil => context.go(PerfilPagina.ruta),
+                    // Tema y navegación, en su propia hoja.
+                    _AccionUsuario.preferencias => abrirPreferencias(context),
+                    _AccionUsuario.salir =>
+                      ref.read(authProvider.notifier).salir(),
                   },
                   itemBuilder: (context) => [
-                    PopupMenuItem<Object>(
-                      enabled: false,
-                      height: 30,
-                      child: Text(
-                        'TEMA',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          color: Colores.tintaTenue,
-                        ),
-                      ),
-                    ),
-                    for (final modo in ModoTema.values)
-                      PopupMenuItem<Object>(
-                        value: modo,
-                        child: ListTile(
-                          leading: Icon(switch (modo) {
-                            ModoTema.claro => Icons.light_mode_outlined,
-                            ModoTema.oscuro => Icons.dark_mode_outlined,
-                            ModoTema.sistema => Icons.phone_android_outlined,
-                          }),
-                          title: Text(modo.texto),
-                          trailing: ref.read(modoTemaProvider) == modo
-                              ? const Icon(
-                                  Icons.check,
-                                  size: 18,
-                                  color: Colores.marca,
-                                )
-                              : null,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem<Object>(
-                      enabled: false,
-                      height: 30,
-                      child: Text(
-                        'NAVEGACIÓN',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          color: Colores.tintaTenue,
-                        ),
-                      ),
-                    ),
-                    for (final formato in FormatoNavegacion.values)
-                      PopupMenuItem<Object>(
-                        value: formato,
-                        child: ListTile(
-                          leading: Icon(iconoNavegacion(formato)),
-                          title: Text(formato.texto),
-                          trailing:
-                              ref.read(formatoNavegacionProvider) == formato
-                              ? const Icon(
-                                  Icons.check,
-                                  size: 18,
-                                  color: Colores.marca,
-                                )
-                              : null,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                    const PopupMenuDivider(),
                     PopupMenuItem(
                       value: _AccionUsuario.perfil,
                       child: ListTile(
                         leading: Icon(Icons.person_outline),
-                        title: Text('Ver mi perfil'),
+                        title: Text('Mi perfil'),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
+                    PopupMenuItem(
+                      value: _AccionUsuario.preferencias,
+                      child: ListTile(
+                        leading: Icon(Icons.tune_rounded),
+                        title: Text('Preferencias'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                    const PopupMenuDivider(),
                     PopupMenuItem(
                       value: _AccionUsuario.salir,
                       child: ListTile(
@@ -197,30 +160,30 @@ class AppShell extends ConsumerWidget {
                       ),
                     ),
                   ],
-                  child: CircleAvatar(
-                    radius: 15,
-                    backgroundColor: Colores.marca,
-                    backgroundImage: usuario.foto == null
-                        ? null
-                        : NetworkImage(ArchivoApi.url(usuario.foto!)),
-                    child: usuario.foto == null
-                        ? Text(
-                            usuario.inicial,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                        : null,
+                  child: _Usuario(
+                    nombre: usuario.nombre,
+                    rol: usuario.rol,
+                    avatar: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: Colors.white,
+                      backgroundImage: usuario.foto == null
+                          ? null
+                          : NetworkImage(ArchivoApi.url(usuario.foto!)),
+                      child: usuario.foto == null
+                          ? Text(
+                              usuario.inicial,
+                              style: const TextStyle(
+                                color: Colores.cabeceraInicio,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
                 ),
               ),
           ],
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1),
-          ),
         ),
         body: child,
         // Con "Barra inferior": Inicio, Ventas, Pedidos, Stock y «Más» (todas las pantallas como aplicaciones).
@@ -234,4 +197,68 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-enum _AccionUsuario { perfil, salir }
+enum _AccionUsuario { perfil, preferencias, salir }
+
+/// Quién está conectado, en una cápsula translúcida sobre el azul: nombre y rol junto al avatar. En un teléfono
+/// angosto solo queda el avatar, para no quitarle sitio al título.
+class _Usuario extends StatelessWidget {
+  const _Usuario({
+    required this.nombre,
+    required this.rol,
+    required this.avatar,
+  });
+
+  final String nombre;
+  final String rol;
+  final Widget avatar;
+
+  @override
+  Widget build(BuildContext context) {
+    final ancho = MediaQuery.sizeOf(context).width >= 360;
+    return Container(
+      padding: EdgeInsets.fromLTRB(ancho ? 10 : 3, 3, 3, 3),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (ancho) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 84),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    nombre.split(' ').first,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    rol,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          avatar,
+        ],
+      ),
+    );
+  }
+}

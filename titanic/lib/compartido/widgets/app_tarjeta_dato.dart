@@ -75,12 +75,15 @@ class AppTarjetaDato extends StatelessWidget {
     final pct = progreso == null
         ? null
         : (progreso!.clamp(0.0, 1.0) * 100).round();
-    final notaArriba = accion == null ? nota : null;
+    // En la grilla de dos columnas la tarjeta va compacta: sin pie ni barra, y tocarla entera hace lo del enlace.
+    final enGrilla = _EnGrilla.de(context);
+    final pie = accion != null && !enGrilla;
+    final notaArriba = pie ? null : nota;
 
-    return Container(
+    final tarjeta = Container(
       // Ancho fijo: en la fila que se desliza cada tarjeta conserva un ancho
       // legible y se ve que hay mas a la derecha.
-      width: accion != null ? 196 : 178,
+      width: pie ? 196 : 178,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colores.superficie,
@@ -91,7 +94,7 @@ class AppTarjetaDato extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.all(Dimen.espacio3),
+            padding: EdgeInsets.all(enGrilla ? 10 : Dimen.espacio3),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -104,7 +107,7 @@ class AppTarjetaDato extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                const SizedBox(width: Dimen.espacio3),
+                SizedBox(width: enGrilla ? 8 : Dimen.espacio3),
                 Container(
                   width: 34,
                   height: 34,
@@ -131,7 +134,9 @@ class AppTarjetaDato extends StatelessWidget {
                       ),
                       Row(
                         children: [
+                          // En la grilla el número toma todo el sitio y empuja el porcentaje a la derecha.
                           Flexible(
+                            fit: enGrilla ? FlexFit.tight : FlexFit.loose,
                             child: Text(
                               valor,
                               maxLines: 1,
@@ -184,7 +189,7 @@ class AppTarjetaDato extends StatelessWidget {
           ),
 
           // La barra va de borde a borde, fina: dice qué parte del total es el número.
-          if (progreso != null)
+          if (progreso != null && !enGrilla)
             SizedBox(
               height: 4,
               child: Stack(
@@ -199,7 +204,7 @@ class AppTarjetaDato extends StatelessWidget {
               ),
             ),
 
-          if (accion != null)
+          if (pie)
             InkWell(
               onTap: accion!.onTap,
               child: Container(
@@ -238,38 +243,93 @@ class AppTarjetaDato extends StatelessWidget {
         ],
       ),
     );
+
+    if (!enGrilla || accion == null) return tarjeta;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: accion!.onTap,
+        borderRadius: BorderRadius.circular(Dimen.radioCampo),
+        child: tarjeta,
+      ),
+    );
   }
 }
 
-/// Fila de indicadores que se desliza de lado.
-///
-/// Apiladas una sobre otra empujaban la lista fuera de la pantalla y obligaban
-/// a hacer scroll antes de ver el primer registro, el mismo motivo por el que
-/// en el web van en una fila desplazable en movil.
+/// Avisa a las tarjetas que van en la grilla de [AppFilaDatos], para que se dibujen compactas.
+class _EnGrilla extends InheritedWidget {
+  const _EnGrilla({required super.child});
+
+  static bool de(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_EnGrilla>() != null;
+
+  @override
+  bool updateShouldNotify(_EnGrilla oldWidget) => false;
+}
+
+/// Los indicadores de arriba de una pantalla, de dos en dos (tres o cuatro en una tableta), como en el panel web en
+/// tamaño celular: se ven todos de un vistazo sin deslizar. Si quedan impares, el último ocupa todo el ancho para que
+/// un monto largo no se corte.
 class AppFilaDatos extends StatelessWidget {
-  const AppFilaDatos({super.key, required this.tarjetas});
+  const AppFilaDatos({
+    super.key,
+    required this.tarjetas,
+    this.margen = Dimen.espacio4,
+  });
 
   final List<Widget> tarjetas;
+
+  /// Margen a los lados. Cero cuando el contenedor ya trae el suyo.
+  final double margen;
 
   @override
   Widget build(BuildContext context) {
     if (tarjetas.isEmpty) return const SizedBox.shrink();
+    const espacio = 10.0;
 
-    // Lo que pida la tarjeta más alta: con barra o enlace al pie miden más que las de solo número.
-    final alto = tarjetas.whereType<AppTarjetaDato>().fold<double>(
-      88,
-      (maximo, t) => t.alto > maximo ? t.alto : maximo,
-    );
-
-    return SizedBox(
-      height: alto,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Dimen.espacio4),
-        itemCount: tarjetas.length,
-        separatorBuilder: (context, i) => const SizedBox(width: Dimen.espacio2),
-        itemBuilder: (context, i) =>
-            Align(alignment: Alignment.topCenter, child: tarjetas[i]),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: margen),
+      child: LayoutBuilder(
+        builder: (context, caja) {
+          final columnas = caja.maxWidth >= 900
+              ? 4
+              : caja.maxWidth >= 600
+              ? 3
+              : 2;
+          final ancho = (caja.maxWidth - espacio * (columnas - 1)) / columnas;
+          // Por filas y a la misma altura: una tarjeta con nota no queda más alta que su vecina.
+          final filas = <List<Widget>>[
+            for (var i = 0; i < tarjetas.length; i += columnas)
+              tarjetas.sublist(
+                i,
+                i + columnas > tarjetas.length ? tarjetas.length : i + columnas,
+              ),
+          ];
+          return _EnGrilla(
+            child: Column(
+              children: [
+                for (var f = 0; f < filas.length; f++) ...[
+                  if (f > 0) const SizedBox(height: espacio),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var c = 0; c < filas[f].length; c++) ...[
+                          if (c > 0) const SizedBox(width: espacio),
+                          // La última fila incompleta se estira: un monto largo no se corta.
+                          if (columnas == 2 && filas[f].length == 1)
+                            Expanded(child: filas[f][c])
+                          else
+                            SizedBox(width: ancho, child: filas[f][c]),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }

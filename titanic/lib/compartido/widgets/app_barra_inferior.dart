@@ -50,7 +50,8 @@ Future<MenuItem?> elegirVistaDelModulo(
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     color: Colores.superficie,
     elevation: 8,
-    constraints: const BoxConstraints(minWidth: 230, maxWidth: 290),
+    // Angosto: solo lo que pide el nombre más largo, para no tapar media pantalla.
+    constraints: const BoxConstraints(minWidth: 170, maxWidth: 230),
     items: [
       PopupMenuItem<MenuItem>(
         enabled: false,
@@ -119,14 +120,15 @@ class _AppBarraInferiorState extends ConsumerState<AppBarraInferior> {
     final activo = enInicio ? null : resolverRuta(rutaActual).grupo?.id;
     _mostrarActiva(activo ?? '__inicio');
 
+    // Blanca con las esquinas de arriba redondeadas, a juego con la barra azul de arriba.
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colores.superficie,
-        border: Border(top: BorderSide(color: Colores.linea)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 16,
+            color: Color(0x1A0E3A6E),
+            blurRadius: 18,
             offset: Offset(0, -4),
           ),
         ],
@@ -134,7 +136,7 @@ class _AppBarraInferiorState extends ConsumerState<AppBarraInferior> {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 62,
+          height: 66,
           child: Row(
             children: [
               Expanded(
@@ -149,7 +151,7 @@ class _AppBarraInferiorState extends ConsumerState<AppBarraInferior> {
                             ? Icons.home_rounded
                             : Icons.home_outlined,
                         nombre: 'Inicio',
-                        color: Colores.marca,
+                        color: Colores.cabeceraFin,
                         activo: enInicio,
                         onTap: (_) {
                           if (!enInicio) context.go(InicioPagina.ruta);
@@ -182,10 +184,8 @@ class _AppBarraInferiorState extends ConsumerState<AppBarraInferior> {
                 ),
               ),
               // «Más» no se desliza: siempre a mano para buscar una pantalla.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(left: BorderSide(color: Colores.linea)),
-                ),
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
                 child: _Boton(
                   icono: Icons.apps_rounded,
                   nombre: 'Más',
@@ -215,7 +215,7 @@ class _Boton extends StatelessWidget {
   final IconData icono;
   final String nombre;
 
-  /// El color del módulo, el mismo del menú: el ícono siempre lo lleva; el abierto, también su fondo y su nombre.
+  /// El color del módulo, el mismo del menú: solo lo lleva el abierto (ícono, píldora y nombre).
   final Color color;
   final bool activo;
 
@@ -240,17 +240,22 @@ class _Boton extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // El abierto en una píldora de su color; los demás, en gris, para que se note cuál es.
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  width: 52,
-                  height: 30,
+                  width: 56,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: activo
                         ? color.withValues(alpha: 0.14)
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Icon(icono, size: 22, color: color),
+                  child: Icon(
+                    icono,
+                    size: 22,
+                    color: activo ? color : Colores.tintaSuave,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(

@@ -343,12 +343,6 @@ class _TarjetaComprobante extends StatelessWidget {
       CampoDetalle('Enviado a', _c.whatsAppTelefono, enTarjeta: false),
     if (_c.mensajeSunat != null)
       CampoDetalle('SUNAT', _c.mensajeSunat, enTarjeta: false),
-    if (_c.esPrueba)
-      CampoDetalle(
-        'Entorno',
-        'Pruebas: sin validez tributaria',
-        enTarjeta: false,
-      ),
   ];
 
   // Lo que el estado del comprobante permite; el permiso se ve aparte, en gris.
